@@ -4,14 +4,12 @@ import {
   ExceptionFilter,
   HttpException,
   HttpStatus,
-  Logger,
 } from '@nestjs/common';
 import { Request, Response } from 'express';
+import { jsonLogger } from '../json-logger.service';
 
 @Catch()
 export class HttpExceptionFilter implements ExceptionFilter {
-  private readonly logger = new Logger(HttpExceptionFilter.name);
-
   catch(exception: unknown, host: ArgumentsHost) {
     const ctx = host.switchToHttp();
     const res = ctx.getResponse<Response>();
@@ -20,18 +18,28 @@ export class HttpExceptionFilter implements ExceptionFilter {
     const isHttp = exception instanceof HttpException;
     const statusCode = isHttp ? exception.getStatus() : HttpStatus.INTERNAL_SERVER_ERROR;
     const message = isHttp
-      ? ((exception.getResponse() as any)?.message ?? exception.message)
+      ? ((exception.getResponse() as unknown as { message?: string })?.message ?? exception.message)
       : 'Internal server error';
 
     if (!isHttp) {
-      this.logger.error(
+      jsonLogger.mergeContext({ method: req.method, path: req.originalUrl ?? req.url });
+      jsonLogger.error(
         `Unhandled exception on ${req.method} ${req.url}`,
         exception instanceof Error ? exception.stack : String(exception),
+        HttpExceptionFilter.name,
       );
     }
 
+    const requestId = jsonLogger.currentContext?.requestId ?? (req.headers['x-request-id'] as string | undefined);
+
     res.status(statusCode).json({
-      error: { code: HttpStatus[statusCode] ?? 'INTERNAL_SERVER_ERROR', message, statusCode },
+      error: {
+        code: HttpStatus[statusCode] ?? 'INTERNAL_SERVER_ERROR',
+        message,
+        statusCode,
+        ...(requestId ? { requestId } : {}),
+      },
+      ...(requestId ? { requestId } : {}),
     });
   }
 }

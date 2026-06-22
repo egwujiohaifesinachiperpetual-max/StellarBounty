@@ -3,7 +3,7 @@ import { Repository } from 'typeorm';
 import { DeadlineAutomationService } from './deadline-automation.service';
 import { Bounty, BountyStatus } from '../entities/bounty.entity';
 
-type MockRepository<T extends object = any> = Partial<Record<keyof Repository<T>, jest.Mock>>;
+type MockRepository<T extends object> = Partial<Record<keyof Repository<T>, jest.Mock>>;
 
 describe('DeadlineAutomationService', () => {
   let repository: MockRepository<Bounty>;
@@ -15,13 +15,14 @@ describe('DeadlineAutomationService', () => {
       id: 'bounty-1',
       title: 'Build automation',
       description: 'Automate bounty deadlines.',
-      rewardAmount: '10000000',
+      rewardAmount: 10000000n,
       deadline: new Date('2026-06-10T00:00:00.000Z'),
       status: BountyStatus.OPEN,
       ownerAddress: 'GOWNER',
       submissions: [],
       createdAt: new Date('2026-06-01T00:00:00.000Z'),
       updatedAt: new Date('2026-06-01T00:00:00.000Z'),
+      deletedAt: null,
       ...overrides,
     };
   }

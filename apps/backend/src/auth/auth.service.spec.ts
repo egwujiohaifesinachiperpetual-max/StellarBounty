@@ -10,8 +10,9 @@ describe('AuthService', () => {
 
   beforeEach(() => {
     jwtService = { sign: jest.fn().mockReturnValue('mock.jwt.token') } as any;
+    const configService = { get: jest.fn().mockReturnValue(300000) } as any;
 
-    const mockStore = new Map<string, any>();
+    const mockStore = new Map<string, unknown>();
     nonceRepository = {
       findOne: jest.fn().mockImplementation(({ where }) => {
         return Promise.resolve(mockStore.get(where.address) || null);
@@ -41,7 +42,7 @@ describe('AuthService', () => {
       delete: jest.fn().mockReturnValue(nonceRepository.deleteBuilder),
     });
 
-    service = new AuthService(jwtService, nonceRepository);
+    service = new AuthService(jwtService, configService, nonceRepository);
   });
 
   describe('getChallenge', () => {
